@@ -9,7 +9,7 @@
 ### Workflow
 
 Webhook  
-→ 驗證b污辱 
+→ 驗證輸入
 → 使用 MiniMax 分析 JD 
 → Parse AI JSON Output  
 → Normalize JD Data  
