@@ -1,0 +1,226 @@
+{
+  "name": "JD Analyzer",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "analyze-job",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -16,
+        -96
+      ],
+      "id": "2d0994a4-abe3-4599-8f32-c617cef0afd0",
+      "name": "Webhook",
+      "webhookId": "1e8b39aa-0e5a-459e-abdf-bc14b65e3d53",
+      "alwaysOutputData": false,
+      "executeOnce": false
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "23165821-46a2-41ec-9556-530b977d0c56",
+              "name": "error",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "aec47c7c-7354-4d4e-a656-02855490c054",
+              "name": "message",
+              "value": "Missing job_description",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        0
+      ],
+      "id": "63217956-b712-41cb-b386-821c34d47928",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "2a02b7a0-9cb2-4662-8116-8aac10c09def",
+              "name": "received",
+              "value": true,
+              "type": "boolean"
+            },
+            {
+              "id": "72485887-4b2f-4836-8ec5-e2a4ceba22d5",
+              "name": "job_description",
+              "value": "={{$json.body.job_description}}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        -160
+      ],
+      "id": "4b71c455-939b-4125-892e-e28bdcdd05b9",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "messages": {
+          "values": [
+            {
+              "content": "=You are an expert HR analyst.\n\nAnalyze the following job description and return ONLY valid JSON.\n\nJob description:\n{{ $json.job_description }}\n\nReturn this JSON structure:\n{\n  \"job_title\": \"\",\n  \"required_skills\": [],\n  \"preferred_skills\": [],\n  \"years_experience\": null,\n  \"summary\": \"\",\n  \"keywords\": [],\n  \"difficulty\": \"\"\n}\n\nRules:\n- Return JSON only.\n- No markdown.\n- No explanation.\n- If information is missing, use null or empty array.\n- difficulty must be one of: \"Easy\", \"Medium\", \"Hard\". "
+            },
+            {
+              "content": "="
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.minimax",
+      "typeVersion": 1,
+      "position": [
+        592,
+        -160
+      ],
+      "id": "321135b9-0964-47c0-a800-9885baee4476",
+      "name": "Message a model",
+      "credentials": {
+        "minimaxApi": {
+          "id": "I6Gkgu85Jt1aZ36B",
+          "name": "MiniMax account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// 取得 OpenAI 回傳的文字內容\nconst raw = $input.first().json.content;\n\n\n// 嘗試把字串轉成 JSON 物件\ntry {\n  const ai = JSON.parse(raw);\n\n  const result = {\n    error: false,\n    job_title: ai.job_title ?? \"\",\n    required_skills: ai.required_skills ?? [],\n    preferred_skills: ai.preferred_skills ?? [],\n    years_experience: ai.years_experience ?? 0,\n    summary: ai.summary ?? \"\",\n    keywords: ai.keywords ?? [],\n    difficulty: ai.difficulty ?? \"Unknown\"\n  };\n  \n  \n  // 回傳新的 JSON 給下一個 Node 使用\n  return [\n    {\n      json: result\n    }\n  ];\n\n} catch (error) {\n  // 如果不是合法 JSON，就回傳錯誤資訊\n  return [\n    {\n      json: {\n        error: true,\n        message: \"Invalid JSON\",\n        response: raw\n      }\n    }\n  ];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        944,
+        -160
+      ],
+      "id": "94de98de-fdf9-4344-b779-3a9ce483e511",
+      "name": "Normalize Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "1977a9e4-0edb-42db-8b29-6596fa15772f",
+              "leftValue": "={{$json.body.job_description}}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        192,
+        -96
+      ],
+      "id": "0ccb8f51-2ef0-427f-9796-988965688b88",
+      "name": "If job_description empty"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If job_description empty",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Message a model",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Message a model": {
+      "main": [
+        [
+          {
+            "node": "Normalize Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If job_description empty": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6441cd15-01bc-4343-ad20-fb70f4db6912",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "31ca36f5e799736a2a2727ca8b1e6c5f29d2b54528bde10dfe854de3aa542815"
+  },
+  "nodeGroups": [],
+  "id": "YJnw0KkPrnUXLH9r",
+  "tags": []
+}

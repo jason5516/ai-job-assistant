@@ -1,0 +1,6 @@
+POST http://localhost:5678/webhook-test/analyze-job
+Content-Type: application/json
+
+{
+    "job_description":"We are looking for a Data Analyst with Python, SQL, Power BI, Tableau, statistics, and 2+ years of experience. AWS and machine learning are nice to have."
+}
